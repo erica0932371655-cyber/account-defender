@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>帳號保衛戰｜像素勇者</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    /* ============================================
+       全域復古 8-bit 可愛像素風與 100dvh 緊湊排版
+       ============================================ */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      background-color: #08122b;
+      background-image:
+        radial-gradient(circle at 18% 14%, rgba(125, 211, 252, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 84% 82%, rgba(244, 114, 182, 0.14) 0%, transparent 45%);
+      color: #f8fafc;
+      font-family: "DotGothic16", "Press Start 2P", "Microsoft JhengHei", monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      touch-action: manipulation;
+      position: relative;
+    }
+
+    /* 外層網頁閃爍像素星星與點點 */
+    .bg-stars {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .bg-star {
+      position: absolute;
+      animation: twinkle var(--dur, 2.4s) steps(2, end) infinite;
+      animation-delay: var(--delay, 0s);
+    }
+
+    .bg-star.cross::before,
+    .bg-star.cross::after {
+      content: "";
+      position: absolute;
+      background: currentColor;
+    }
+    .bg-star.cross::before { left: 3px; top: 0; width: 2px; height: 8px; }
+    .bg-star.cross::after  { left: 0; top: 3px; width: 8px; height: 2px; }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.22; transform: scale(1); }
+      50%      { opacity: 1; transform: scale(1.25); }
+    }
+
+    .px-ico {
+      display: inline-block;
+      vertical-align: middle;
+      shape-rendering: crispEdges;
+      flex-shrink: 0;
+    }
+
+    /* 主容器：吃滿 100dvh */
+    .app {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 560px;
+      height: 100dvh;
+      padding: 6px 8px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      overflow: hidden;
+    }
+
+    /* 頂部高對比像素列 */
+    .header {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: #0e1d40;
+      border: 2px solid #7dd3fc;
+      box-shadow: 2px 2px 0 #040b1d;
+      padding: 5px 8px;
+    }
+
+    .title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #f0f9ff;
+      white-space: nowrap;
+    }
+
+    .top-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: nowrap;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: #1d4ed8;
+      border: 2px solid #bae6fd;
+      box-shadow: 2px 2px 0 #040b1d;
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 4px 7px;
+      min-height: 28px;
+      cursor: pointer;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    .icon-btn.off        { background: #1e293b; border-color: #64748b; color: #cbd5e1; }
+    .icon-btn.btn-pause  { background: #0284c7; border-color: #e0f2fe; color: #ffffff; }
+    .icon-btn.btn-restart{ background: #dc2626; border-color: #fecdd3; color: #ffffff; }
+
+    .icon-btn:active { transform: translate(1px, 1px); box-shadow: none; }
+
+    /* 合併單排 HUD */
+    .hud-bar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: #0e1d40;
+      border: 2px solid #60a5fa;
+      box-shadow: 2px 2px 0 #040b1d;
+      padding: 4px 8px;
+      font-size: 11px;
+      color: #bae6fd;
+    }
+
+    .hud-hearts { display: inline-flex; align-items: center; gap: 2px; }
+    .hud-meta   { color: #fde047; font-size: 10px; white-space: nowrap; }
+    .hud-shield { display: inline-flex; align-items: center; gap: 3px; color: #7dd3fc; font-size: 10px; white-space: nowrap; }
+
+    /* 技能按鈕 */
+    .skill-btn {
+      position: relative;
+      background: #2563eb;
+      border: 2px solid #bae6fd;
+      box-shadow: 2px 2px 0 #040b1d;
+      color: #f8fafc;
+      padding: 3px 3px;
+      cursor: pointer;
+      font-family: inherit;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      min-height: 40px;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    .skill-btn:active:not(.locked):not(.unlocked-staged):not(.cooling) {
+      transform: translate(1px, 1px);
+      box-shadow: none;
+    }
+
+    .skill-btn .n {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 10px;
+      line-height: 1.05;
+      text-shadow: 1px 1px 0 #040b1d;
+      z-index: 2;
+      white-space: nowrap;
+    }
+
+    .skill-btn .m { font-size: 9px; color: #e0f2fe; z-index: 2; line-height: 1; }
+
+    .skill-btn.locked {
+      background: #112042;
+      border: 2px dashed #3b5998;
+      box-shadow: 1px 1px 0 #040b1d;
+      color: #94a3b8;
+      opacity: 0.82;
+      cursor: not-allowed;
+    }
+
+    /* 第 1–3 關已解鎖但尚未到第 4 關可用的技能槽樣式 */
+    .skill-btn.unlocked-staged {
+      background: #172b59;
+      border: 2px solid #60a5fa;
+      box-shadow: 2px 2px 0 #040b1d;
+      color: #e0f2fe;
+      opacity: 0.94;
+      cursor: not-allowed;
+    }
+
+    .skill-btn .cd-fill {
+      display: none;
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 0%;
+      background: rgba(15, 23, 42, 0.86);
+      border-top: 2px solid #fde047;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .skill-btn .cd-text {
+      display: none;
+      position: absolute;
+      inset: 0;
+      color: #fde047;
+      font-family: "Press Start 2P", "DotGothic16", monospace;
+      font-size: 10px;
+      align-items: center;
+      justify-content: center;
+      text-shadow: 1px 1px 0 #040b1d;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .skill-btn.cooling { border-color: #64748b; cursor: not-allowed; }
+    .skill-btn.cooling .cd-fill { display: block; }
+    .skill-btn.cooling .cd-text { display: flex; }
+
+    /* 第 4 關專屬零冷卻普攻鍵 */
+    .basic-atk-btn {
+      display: none;
+      background: #f59e0b;
+      border: 2px solid #fef08a;
+      box-shadow: 2px 2px 0 #040b1d;
+      color: #071326;
+      padding: 3px 4px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 700;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      min-height: 40px;
+      touch-action: manipulation;
+    }
+
+    .basic-atk-btn.show { display: flex; }
+    .basic-atk-btn:active { transform: translate(1px, 1px); box-shadow: none; }
+    .basic-atk-btn .m { font-size: 8px; color: #1e293b; line-height: 1; }
+
+    /* 遊戲主畫布區（零上下留白） */
+    .stage-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      background: #050d22;
+      border: 3px solid #7dd3fc;
+      box-shadow: 3px 3px 0 #040b1d;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas#gameCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      touch-action: none;
+    }
+
+    /* 首次撞到病毒的非阻斷像素反應對話框 */
+    .reaction-bubble {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%) translateY(0);
+      z-index: 8;
+      pointer-events: none;
+      display: none;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 10px;
+      background: #130b2e;
+      border: 2px solid #fde047;
+      box-shadow: 0 0 0 2px #f472b6, 3px 3px 0 #040b1d;
+      color: #fef08a;
+      font-family: "DotGothic16", "Press Start 2P", monospace;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+      max-width: calc(100% - 16px);
+      opacity: 0;
+      transition: opacity 0.16s steps(2, end), transform 0.22s steps(3, end);
+    }
+
+    .reaction-bubble.show { display: inline-flex; opacity: 1; transform: translateX(-50%) translateY(0); }
+    .reaction-bubble.leaving { opacity: 0; transform: translateX(-50%) translateY(-8px); }
+
+    .reaction-tail {
+      position: absolute;
+      left: 50%;
+      bottom: -8px;
+      width: 6px;
+      height: 6px;
+      background: #fde047;
+      box-shadow: 2px 2px 0 #040b1d;
+      transform: translateX(-50%);
+    }
+
+    /* 魔王每被攻擊 8 次彈出的像素防詐騙標語氣泡 */
+    .scam-bubble {
+      position: absolute;
+      top: 34px;
+      left: 50%;
+      transform: translateX(-50%) translateY(0);
+      z-index: 9;
+      pointer-events: none;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      background: #f8fafc;
+      color: #0f172a;
+      border: 2px solid #0f172a;
+      outline: 2px solid #f8fafc;
+      box-shadow:
+        -2px 0 0 0 #0f172a,
+        2px 0 0 0 #0f172a,
+        0 -2px 0 0 #0f172a,
+        0 2px 0 0 #0f172a,
+        3px 3px 0 0 rgba(4, 11, 29, 0.75);
+      font-family: "DotGothic16", "Press Start 2P", monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+      max-width: calc(100% - 20px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0;
+      transition: opacity 0.14s steps(2, end), transform 0.2s steps(3, end);
+    }
+
+    .scam-bubble.show { display: inline-flex; opacity: 1; transform: translateX(-50%) translateY(0); }
+    .scam-bubble.leaving { opacity: 0; transform: translateX(-50%) translateY(-6px); }
+
+    .scam-tail {
+      position: absolute;
+      left: 24%;
+      bottom: -8px;
+      width: 8px;
+      height: 6px;
+      background: #f8fafc;
+      border-left: 2px solid #0f172a;
+      border-right: 2px solid #0f172a;
+      border-bottom: 2px solid #0f172a;
+      box-shadow: 2px 2px 0 rgba(4, 11, 29, 0.75);
+    }
+
+    /* 半透明浮層 */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 14, 36, 0.9);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      text-align: center;
+      z-index: 10;
+      overflow-y: auto;
+    }
+
+    .overlay.show { display: flex; }
+
+    .overlay h2 {
+      margin: 0 0 5px;
+      font-size: 16px;
+      color: #bae6fd;
+      text-shadow: 2px 2px 0 #040b1d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .overlay p {
+      margin: 2px 0;
+      font-size: 11px;
+      line-height: 1.4;
+      color: #e2e8f0;
+      max-width: 96%;
+    }
+
+    .hl { color: #fde047; }
+
+    .primary-btn {
+      margin-top: 8px;
+      background: #38bdf8;
+      border: 2px solid #f0f9ff;
+      box-shadow: 2px 2px 0 #040b1d;
+      color: #051229;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      touch-action: manipulation;
+    }
+
+    .primary-btn:active { transform: translate(1px, 1px); box-shadow: none; }
+
+    /* 技能 3 選 1 卡片 */
+    .card-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      margin-top: 6px;
+    }
+
+    .skill-card {
+      background: #122552;
+      border: 2px solid #7dd3fc;
+      box-shadow: 2px 2px 0 #040b1d;
+      padding: 5px 3px;
+      color: #f8fafc;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      touch-action: manipulation;
+    }
+
+    .skill-card.selected { background: #2563eb; border-color: #fde047; }
+    .skill-card .sc-name { font-size: 11px; color: #f0f9ff; }
+    .skill-card .sc-desc { font-size: 9px; color: #bae6fd; }
+
+    /* 專屬資安題目區 */
+    .quiz-panel {
+      display: none;
+      width: 100%;
+      margin-top: 6px;
+      background: #0b1838;
+      border: 2px solid #f472b6;
+      box-shadow: 2px 2px 0 #040b1d;
+      padding: 6px;
+      text-align: left;
+    }
+
+    .quiz-panel.show { display: block; }
+    .quiz-q { font-size: 11px; color: #fef08a; margin-bottom: 4px; line-height: 1.35; }
+    .quiz-opts { display: flex; flex-direction: column; gap: 4px; }
+
+    .quiz-opt {
+      background: #162e63;
+      border: 2px solid #7dd3fc;
+      box-shadow: 1px 1px 0 #040b1d;
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 11px;
+      padding: 4px 6px;
+      text-align: left;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .quiz-opt:active { background: #2563eb; }
+    .quiz-fb { margin-top: 4px; font-size: 11px; min-height: 16px; display: flex; align-items: center; gap: 4px; }
+
+    /* 底部緊湊控制列 */
+    .controls {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      background: #0b1838;
+      border: 2px solid #3b82f6;
+      box-shadow: 2px 2px 0 #040b1d;
+      padding: 5px 6px;
+    }
+
+    .skills-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      width: 100%;
+    }
+
+    .skills-row.boss-stage {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .dpad-row { display: flex; align-items: center; justify-content: center; width: 100%; }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 52px);
+      grid-template-rows: repeat(2, 38px);
+      gap: 4px;
+      justify-content: center;
+      margin: 0 auto;
+    }
+
+    .dpad-btn {
+      background: #1d4ed8;
+      border: 2px solid #93c5fd;
+      box-shadow: 0 2px 0 #040b1d;
+      color: #f0f9ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .dpad-btn.active,
+    .dpad-btn:active {
+      background: #38bdf8;
+      color: #051229;
+      border-color: #fde047;
+      transform: translateY(1px);
+      box-shadow: none;
+    }
+
+    .dpad-up { grid-column: 2; grid-row: 1; }
+    .dpad-left { grid-column: 1; grid-row: 2; }
+    .dpad-down { grid-column: 2; grid-row: 2; }
+    .dpad-right { grid-column: 3; grid-row: 2; }
+
+    .tip {
+      font-size: 9px;
+      color: #94a3b8;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    @media (max-width: 390px) {
+      .dpad { grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(2, 36px); }
+      .skill-btn .n { font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-stars" id="bgStars" aria-hidden="true"></div>
+
+  <div class="app">
+    <div class="header">
+      <div class="title">
+        <span id="titleIcon"></span>
+        <span>帳號保衛戰</span>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="btnMusic" type="button" aria-label="背景音樂開關"></button>
+        <button class="icon-btn" id="btnSound" type="button" aria-label="音效開關"></button>
+        <button class="icon-btn btn-pause" id="btnPause" type="button" aria-label="暫停"></button>
+        <button class="icon-btn btn-restart" id="btnRestart" type="button" aria-label="重新開始"></button>
+      </div>
+    </div>
+
+    <div class="hud-bar">
+      <span class="hud-hearts" id="hudHp"></span>
+      <span class="hud-shield" id="hudShield">0/3</span>
+      <span class="hud-meta" id="hudStage">1/4</span>
+      <span class="hud-meta">CD 5s</span>
+    </div>
+
+    <div class="stage-wrap" id="stageWrap">
+      <canvas id="gameCanvas" width="400" height="300"></canvas>
+
+      <div class="reaction-bubble" id="reactionBubble" role="status" aria-live="polite">
+        <span id="reactionPortrait"></span>
+        <span id="reactionText">他很壞嘟嘟嘟</span>
+        <span id="reactionBadge"></span>
+        <span class="reaction-tail" aria-hidden="true"></span>
+      </div>
+
+      <div class="scam-bubble" id="scamBubble" role="status" aria-live="polite">
+        <span id="scamIcon"></span>
+        <span id="scamText">提高警覺，仔細查證！</span>
+        <span class="scam-tail" aria-hidden="true"></span>
+      </div>
+
+      <div class="overlay show" id="ovStart">
+        <h2 id="startHeading">帳號保衛戰</h2>
+        <p>方向鍵/WASD 移動，收集<span class="hl">藍色盾牌</span>（3/4/5 顆，收完不補生）。</p>
+        <p>每關 3 選 1 技能＋答題解鎖；技能冷卻 <span class="hl">5 秒</span>，第 4 關解鎖零冷卻<span class="hl">普攻</span>！</p>
+        <button class="primary-btn" id="btnStart" type="button"></button>
+      </div>
+
+      <div class="overlay" id="ovPause">
+        <h2 id="pauseHeading">遊戲暫停</h2>
+        <p>保護好你的帳號與密碼！</p>
+        <button class="primary-btn" id="btnResume" type="button"></button>
+      </div>
+
+      <div class="overlay" id="ovPick">
+        <h2 id="pickTitle">過關！請選 1 項技能</h2>
+        <p id="pickSub">點選技能卡片後回答資安題解鎖！</p>
+        <div class="card-grid" id="cardGrid"></div>
+        <div class="quiz-panel" id="quizPanel">
+          <div class="quiz-q" id="quizQ"></div>
+          <div class="quiz-opts" id="quizOpts"></div>
+          <div class="quiz-fb" id="quizFb"></div>
+        </div>
+      </div>
+
+      <div class="overlay" id="ovEnd">
+        <h2 id="endTitle">恭喜通關！</h2>
+        <p id="endDesc">你成功擊敗了資安大魔王！</p>
+        <button class="primary-btn" id="btnPlayAgain" type="button"></button>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="skills-row" id="skillsRow">
+        <button class="skill-btn locked" id="sk0" type="button">
+          <span class="n">槽 1</span>
+          <span class="m">第1關 [1]</span>
+          <span class="cd-fill"></span>
+          <span class="cd-text"></span>
+        </button>
+        <button class="skill-btn locked" id="sk1" type="button">
+          <span class="n">槽 2</span>
+          <span class="m">第2關 [2]</span>
+          <span class="cd-fill"></span>
+          <span class="cd-text"></span>
+        </button>
+        <button class="skill-btn locked" id="sk2" type="button">
+          <span class="n">槽 3</span>
+          <span class="m">第3關 [3]</span>
+          <span class="cd-fill"></span>
+          <span class="cd-text"></span>
+        </button>
+        <button class="basic-atk-btn" id="btnBasicAtk" type="button"></button>
+      </div>
+
+      <div class="dpad-row">
+        <div class="dpad">
+          <button class="dpad-btn dpad-up" data-dir="up" type="button" aria-label="上"></button>
+          <button class="dpad-btn dpad-left" data-dir="left" type="button" aria-label="左"></button>
+          <button class="dpad-btn dpad-down" data-dir="down" type="button" aria-label="下"></button>
+          <button class="dpad-btn dpad-right" data-dir="right" type="button" aria-label="右"></button>
+        </div>
+      </div>
+
+      <div class="tip">僅方向鍵/WASD 移動｜1/2/3 技能(5s)｜第4關 Space/Enter 普攻</div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ============================================
+         像素 SVG 圖示庫（零 Emoji，crispEdges）
+         ============================================ */
+      const PX_SVG = {
+        shield: `<svg class="px-ico" width="14" height="14" viewBox="0 0 12 12" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="0" width="8" height="1" fill="#0f172a"/><rect x="1" y="1" width="10" height="1" fill="#0f172a"/><rect x="1" y="2" width="1" height="4" fill="#0f172a"/><rect x="10" y="2" width="1" height="4" fill="#0f172a"/><rect x="2" y="6" width="1" height="3" fill="#0f172a"/><rect x="9" y="6" width="1" height="3" fill="#0f172a"/><rect x="3" y="9" width="1" height="2" fill="#0f172a"/><rect x="8" y="9" width="1" height="2" fill="#0f172a"/><rect x="4" y="11" width="4" height="1" fill="#0f172a"/><rect x="2" y="1" width="8" height="5" fill="#2563eb"/><rect x="3" y="6" width="6" height="3" fill="#1d4ed8"/><rect x="4" y="9" width="4" height="2" fill="#1e3a8a"/><rect x="2" y="1" width="4" height="4" fill="#38bdf8"/><rect x="2" y="2" width="2" height="3" fill="#e0f2fe"/><rect x="3" y="2" width="1" height="1" fill="#ffffff"/><rect x="5" y="3" width="2" height="4" fill="#fef08a"/><rect x="4" y="4" width="4" height="2" fill="#fde047"/></svg>`,
+        heartFull: `<svg class="px-ico" width="11" height="11" viewBox="0 0 8 7" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="0" width="2" height="1" fill="#fb7185"/><rect x="5" y="0" width="2" height="1" fill="#fb7185"/><rect x="0" y="1" width="8" height="2" fill="#e11d48"/><rect x="1" y="1" width="1" height="1" fill="#fecdd3"/><rect x="1" y="3" width="6" height="1" fill="#e11d48"/><rect x="2" y="4" width="4" height="1" fill="#e11d48"/><rect x="3" y="5" width="2" height="1" fill="#be123c"/></svg>`,
+        heartEmpty: `<svg class="px-ico" width="11" height="11" viewBox="0 0 8 7" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="0" width="2" height="1" fill="#334155"/><rect x="5" y="0" width="2" height="1" fill="#334155"/><rect x="0" y="1" width="8" height="2" fill="#1e293b"/><rect x="1" y="3" width="6" height="1" fill="#1e293b"/><rect x="2" y="4" width="4" height="1" fill="#1e293b"/><rect x="3" y="5" width="2" height="1" fill="#0f172a"/></svg>`,
+        sword: `<svg class="px-ico" width="13" height="13" viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg"><rect x="6" y="0" width="2" height="2" fill="#fef08a"/><rect x="5" y="1" width="2" height="2" fill="#e2e8f0"/><rect x="4" y="2" width="2" height="2" fill="#cbd5e1"/><rect x="3" y="3" width="2" height="2" fill="#94a3b8"/><rect x="1" y="4" width="2" height="1" fill="#f59e0b"/><rect x="2" y="5" width="2" height="1" fill="#f59e0b"/><rect x="0" y="6" width="2" height="2" fill="#78350f"/></svg>`,
+        lock: `<svg class="px-ico" width="11" height="11" viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="0" width="4" height="1" fill="#94a3b8"/><rect x="1" y="1" width="1" height="2" fill="#94a3b8"/><rect x="6" y="1" width="1" height="2" fill="#94a3b8"/><rect x="1" y="3" width="6" height="5" fill="#64748b"/><rect x="3" y="5" width="2" height="2" fill="#0f172a"/></svg>`,
+        soundOn: `<svg class="px-ico" width="11" height="11" viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="3" width="2" height="2" fill="#7dd3fc"/><rect x="2" y="2" width="1" height="4" fill="#7dd3fc"/><rect x="3" y="1" width="1" height="6" fill="#38bdf8"/><rect x="5" y="2" width="1" height="4" fill="#fde047"/><rect x="7" y="1" width="1" height="6" fill="#fde047"/></svg>`,
+        soundOff: `<svg class="px-ico" width="11" height="11" viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="3" width="2" height="2" fill="#64748b"/><rect x="2" y="2" width="1" height="4" fill="#64748b"/><rect x="3" y="1" width="1" height="6" fill="#475569"/><rect x="5" y="2" width="1" height="1" fill="#f43f5e"/><rect x="7" y="2" width="1" height="1" fill="#f43f5e"/><rect x="6" y="3" width="1" height="2" fill="#f43f5e"/><rect x="5" y="5" width="1" height="1" fill="#f43f5e"/><rect x="7" y="5" width="1" height="1" fill="#f43f5e"/></svg>`,
+        pause: `<svg class="px-ico" width="10" height="10" viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="2" height="6" fill="#e2e8f0"/><rect x="5" y="1" width="2" height="6" fill="#e2e8f0"/></svg>`,
+        play: `<svg class="px-ico" width="11" height="11" viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="0" width="1" height="8" fill="currentColor"/><rect x="2" y="1" width="2" height="6" fill="currentColor"/><rect x="4" y="2" width="2" height="4" fill="currentColor"/><rect x="6" y="3" width="1" height="2" fill="currentColor"/></svg>`,
+        restart: `<svg class="px-ico" width="10" height="10" viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="1" width="4" height="1" fill="#e2e8f0"/><rect x="1" y="2" width="1" height="4" fill="#e2e8f0"/><rect x="2" y="6" width="4" height="1" fill="#e2e8f0"/><rect x="6" y="2" width="1" height="2" fill="#e2e8f0"/><rect x="5" y="4" width="3" height="1" fill="#38bdf8"/></svg>`,
+        bolt: `<svg class="px-ico" width="12" height="12" viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="0" width="2" height="2" fill="#fef08a"/><rect x="3" y="2" width="3" height="1" fill="#fde047"/><rect x="1" y="3" width="6" height="1" fill="#38bdf8"/><rect x="3" y="4" width="3" height="1" fill="#fde047"/><rect x="2" y="5" width="2" height="2" fill="#fef08a"/></svg>`,
+        key: `<svg class="px-ico" width="12" height="12" viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="3" height="1" fill="#fde047"/><rect x="0" y="2" width="1" height="3" fill="#fde047"/><rect x="3" y="2" width="1" height="3" fill="#fde047"/><rect x="1" y="5" width="3" height="1" fill="#fde047"/><rect x="4" y="3" width="4" height="1" fill="#f59e0b"/><rect x="5" y="4" width="1" height="2" fill="#f59e0b"/></svg>`,
+        flame: `<svg class="px-ico" width="12" height="12" viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="0" width="2" height="2" fill="#fb923c"/><rect x="2" y="2" width="4" height="2" fill="#f97316"/><rect x="1" y="3" width="6" height="3" fill="#ea580c"/><rect x="2" y="4" width="4" height="3" fill="#facc15"/></svg>`,
+        heal: `<svg class="px-ico" width="12" height="12" viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="1" width="2" height="6" fill="#4ade80"/><rect x="1" y="3" width="6" height="2" fill="#4ade80"/><rect x="3" y="3" width="2" height="2" fill="#dcfce7"/></svg>`,
+        nova: `<svg class="px-ico" width="12" height="12" viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="0" width="2" height="8" fill="#c084fc"/><rect x="0" y="3" width="8" height="2" fill="#c084fc"/><rect x="1" y="1" width="2" height="2" fill="#e879f9"/><rect x="5" y="5" width="2" height="2" fill="#e879f9"/></svg>`,
+        check: `<svg class="px-ico" width="12" height="12" viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg"><rect x="6" y="1" width="2" height="2" fill="#4ade80"/><rect x="4" y="4" width="2" height="2" fill="#4ade80"/><rect x="2" y="5" width="3" height="2" fill="#4ade80"/><rect x="1" y="4" width="2" height="1" fill="#4ade80"/></svg>`,
+        cross: `<svg class="px-ico" width="12" height="12" viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="2" height="2" fill="#fb7185"/><rect x="5" y="1" width="2" height="2" fill="#fb7185"/><rect x="3" y="3" width="2" height="2" fill="#f43f5e"/><rect x="1" y="5" width="2" height="2" fill="#fb7185"/><rect x="5" y="5" width="2" height="2" fill="#fb7185"/></svg>`,
+        trophy: `<svg class="px-ico" width="15" height="15" viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="0" width="6" height="1" fill="#fde047"/><rect x="0" y="1" width="8" height="2" fill="#facc15"/><rect x="2" y="3" width="4" height="2" fill="#eab308"/><rect x="3" y="5" width="2" height="1" fill="#ca8a04"/><rect x="2" y="6" width="4" height="2" fill="#a16207"/></svg>`,
+        arrowUp: `<svg class="px-ico" width="15" height="15" viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="1" width="2" height="1" fill="currentColor"/><rect x="2" y="2" width="4" height="1" fill="currentColor"/><rect x="1" y="3" width="6" height="1" fill="currentColor"/><rect x="0" y="4" width="8" height="2" fill="currentColor"/><rect x="3" y="6" width="2" height="1" fill="currentColor"/></svg>`,
+        arrowDown: `<svg class="px-ico" width="15" height="15" viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="1" width="2" height="1" fill="currentColor"/><rect x="0" y="2" width="8" height="2" fill="currentColor"/><rect x="1" y="4" width="6" height="1" fill="currentColor"/><rect x="2" y="5" width="4" height="1" fill="currentColor"/><rect x="3" y="6" width="2" height="1" fill="currentColor"/></svg>`,
+        arrowLeft: `<svg class="px-ico" width="15" height="15" viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="3" width="1" height="2" fill="currentColor"/><rect x="2" y="2" width="1" height="4" fill="currentColor"/><rect x="3" y="1" width="1" height="6" fill="currentColor"/><rect x="4" y="0" width="2" height="8" fill="currentColor"/><rect x="6" y="3" width="1" height="2" fill="currentColor"/></svg>`,
+        arrowRight: `<svg class="px-ico" width="15" height="15" viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="3" width="1" height="2" fill="currentColor"/><rect x="2" y="0" width="2" height="8" fill="currentColor"/><rect x="4" y="1" width="1" height="6" fill="currentColor"/><rect x="5" y="2" width="1" height="4" fill="currentColor"/><rect x="6" y="3" width="1" height="2" fill="currentColor"/></svg>`,
+        reactFace: `<svg class="px-ico" width="18" height="18" viewBox="0 0 10 10" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="1" width="6" height="1" fill="#f472b6"/><rect x="1" y="2" width="8" height="6" fill="#ffe0c8"/><rect x="2" y="8" width="6" height="1" fill="#f472b6"/><rect x="2" y="3" width="2" height="1" fill="#0f172a"/><rect x="6" y="3" width="2" height="1" fill="#0f172a"/><rect x="2" y="4" width="2" height="2" fill="#ffffff"/><rect x="6" y="4" width="2" height="2" fill="#ffffff"/><rect x="3" y="4" width="1" height="1" fill="#1e293b"/><rect x="7" y="4" width="1" height="1" fill="#1e293b"/><rect x="1" y="6" width="2" height="1" fill="#fb7185"/><rect x="7" y="6" width="2" height="1" fill="#fb7185"/><rect x="4" y="6" width="2" height="2" fill="#e11d48"/></svg>`,
+        reactSpark: `<svg class="px-ico" width="12" height="12" viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="0" width="2" height="2" fill="#fde047"/><rect x="0" y="3" width="2" height="2" fill="#f472b6"/><rect x="6" y="3" width="2" height="2" fill="#f472b6"/><rect x="3" y="6" width="2" height="2" fill="#38bdf8"/><rect x="3" y="3" width="2" height="2" fill="#ffffff"/></svg>`
+      };
+
+      /* ============================================
+         外層網頁閃爍像素星星與點點
+         ============================================ */
+      (function initPageStars() {
+        const container = document.getElementById("bgStars");
+        const colors = ["#e0f2fe", "#7dd3fc", "#fde047", "#f472b6", "#c084fc"];
+        for (let i = 0; i < 40; i++) {
+          const el = document.createElement("div");
+          const isCross = i % 5 === 0;
+          el.className = "bg-star" + (isCross ? " cross" : "");
+          const size = isCross ? 8 : (Math.random() > 0.72 ? 3 : 2);
+          el.style.width = size + "px";
+          el.style.height = size + "px";
+          el.style.left = (Math.random() * 100).toFixed(2) + "%";
+          el.style.top = (Math.random() * 100).toFixed(2) + "%";
+          el.style.color = colors[i % colors.length];
+          if (!isCross) el.style.background = colors[i % colors.length];
+          el.style.setProperty("--dur", (1.5 + Math.random() * 2.5).toFixed(2) + "s");
+          el.style.setProperty("--delay", (-Math.random() * 3).toFixed(2) + "s");
+          container.appendChild(el);
+        }
+      })();
+
+      /* ============================================
+         DOM 參照與像素圖示填入
+         ============================================ */
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const stageWrap = document.getElementById("stageWrap");
+      const W = 400;
+      const H = 300;
+      let viewScaleX = 1;
+      let viewScaleY = 1;
+      ctx.imageSmoothingEnabled = false;
+
+      document.getElementById("titleIcon").innerHTML = PX_SVG.shield;
+      document.getElementById("startHeading").innerHTML = `${PX_SVG.shield} 帳號保衛戰`;
+      document.getElementById("reactionPortrait").innerHTML = PX_SVG.reactFace;
+      document.getElementById("reactionBadge").innerHTML = PX_SVG.reactSpark;
+      document.getElementById("scamIcon").innerHTML = PX_SVG.shield;
+
+      const btnMusic = document.getElementById("btnMusic");
+      const btnSound = document.getElementById("btnSound");
+      const btnPause = document.getElementById("btnPause");
+      const btnRestart = document.getElementById("btnRestart");
+      const btnStart = document.getElementById("btnStart");
+      const btnResume = document.getElementById("btnResume");
+      const btnPlayAgain = document.getElementById("btnPlayAgain");
+      const btnBasicAtk = document.getElementById("btnBasicAtk");
+      const skillsRow = document.getElementById("skillsRow");
+
+      btnStart.innerHTML = `${PX_SVG.play} 開始冒險`;
+      btnResume.innerHTML = `${PX_SVG.play} 繼續遊戲`;
+      btnPlayAgain.innerHTML = `${PX_SVG.restart} 再玩一次`;
+      btnBasicAtk.innerHTML = `${PX_SVG.sword} 普攻<span class="m">0s CD</span>`;
+
+      document.querySelector(".dpad-up").innerHTML = PX_SVG.arrowUp;
+      document.querySelector(".dpad-down").innerHTML = PX_SVG.arrowDown;
+      document.querySelector(".dpad-left").innerHTML = PX_SVG.arrowLeft;
+      document.querySelector(".dpad-right").innerHTML = PX_SVG.arrowRight;
+
+      const hudHp = document.getElementById("hudHp");
+      const hudShield = document.getElementById("hudShield");
+      const hudStage = document.getElementById("hudStage");
+      const reactionBubble = document.getElementById("reactionBubble");
+      const reactionText = document.getElementById("reactionText");
+      const scamBubble = document.getElementById("scamBubble");
+      const scamText = document.getElementById("scamText");
+      const ovStart = document.getElementById("ovStart");
+      const ovPause = document.getElementById("ovPause");
+      const ovPick = document.getElementById("ovPick");
+      const ovEnd = document.getElementById("ovEnd");
+      const pickTitle = document.getElementById("pickTitle");
+      const pickSub = document.getElementById("pickSub");
+      const cardGrid = document.getElementById("cardGrid");
+      const quizPanel = document.getElementById("quizPanel");
+      const quizQ = document.getElementById("quizQ");
+      const quizOpts = document.getElementById("quizOpts");
+      const quizFb = document.getElementById("quizFb");
+      const endTitle = document.getElementById("endTitle");
+      const endDesc = document.getElementById("endDesc");
+      const skBtns = [0, 1, 2].map(i => document.getElementById("sk" + i));
+
+      function syncCanvasSize() {
+        if (!stageWrap) return;
+        const rect = stageWrap.getBoundingClientRect();
+        const cssW = Math.max(1, Math.floor(rect.width));
+        const cssH = Math.max(1, Math.floor(rect.height));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const targetW = Math.round(cssW * dpr);
+        const targetH = Math.round(cssH * dpr);
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        viewScaleX = canvas.width / W;
+        viewScaleY = canvas.height / H;
+        ctx.imageSmoothingEnabled = false;
+      }
+
+      /* ============================================
+         Web Audio 8-bit 音樂與每關專屬音效
+         ============================================ */
+      let audioCtx = null;
+      let soundOn = true;
+      let musicOn = true;
+      let bgmTimer = null;
+      let bgmStep = 0;
+
+      const BGM_LEAD = [
+        659, 0, 784, 880, 0, 784, 659, 587,
+        523, 0, 659, 784, 659, 0, 587, 0,
+        659, 0, 784, 988, 0, 880, 784, 659,
+        784, 0, 659, 587, 523, 0, 0, 0
+      ];
+      const BGM_ARP = [
+        330, 392, 523, 392, 330, 392, 523, 392,
+        262, 330, 392, 330, 294, 349, 440, 349,
+        330, 392, 523, 392, 349, 440, 587, 440,
+        392, 494, 587, 494, 262, 330, 392, 523
+      ];
+      const BGM_BASS = [
+        131, 0, 131, 0, 165, 0, 165, 0,
+        196, 0, 196, 0, 147, 0, 147, 0,
+        131, 0, 131, 0, 175, 0, 175, 0,
+        196, 0, 196, 0, 131, 0, 131, 0
+      ];
+      const BGM_STAGE_PITCH = [1.0, 1.06, 1.12, 1.2];
+
+      function updateTopActionLabels() {
+        const isPaused = mode === "pause";
+        btnPause.innerHTML = (isPaused ? PX_SVG.play : PX_SVG.pause) + (isPaused ? " 繼續" : " 暫停");
+        btnPause.setAttribute("aria-label", isPaused ? "繼續遊戲" : "暫停遊戲");
+        btnRestart.innerHTML = `${PX_SVG.restart} 重開`;
+        btnRestart.setAttribute("aria-label", "重新開始");
+      }
+
+      function updateAudioButtons() {
+        btnSound.classList.toggle("off", !soundOn);
+        btnSound.innerHTML = (soundOn ? PX_SVG.soundOn : PX_SVG.soundOff) + (soundOn ? " 音效" : " 靜音");
+        btnMusic.classList.toggle("off", !musicOn);
+        btnMusic.innerHTML = (musicOn ? PX_SVG.bolt : PX_SVG.soundOff) + (musicOn ? " 音樂" : " 關樂");
+        updateTopActionLabels();
+      }
+
+      function unlockAudio() {
+        try {
+          if (!audioCtx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) audioCtx = new AudioCtx();
+          }
+          if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+          startBgmLoop();
+        } catch (e) {}
+      }
+
+      function playTone(freq, dur = 0.08, type = "square", vol = 0.035, delay = 0, slideTo = null) {
+        if (!soundOn || !audioCtx || freq <= 0) return;
+        try {
+          const t0 = audioCtx.currentTime + delay;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t0);
+          if (slideTo && slideTo > 0) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+          gain.gain.setValueAtTime(vol, t0);
+          gain.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur);
+        } catch (e) {}
+      }
+
+      function startBgmLoop() {
+        if (bgmTimer) return;
+        bgmTimer = setInterval(() => {
+          if (!musicOn || !soundOn || !audioCtx || audioCtx.state !== "running") return;
+          if (mode === "pause" || mode === "end") return;
+          const ratio = BGM_STAGE_PITCH[stage % 4];
+          const i = bgmStep % BGM_LEAD.length;
+          if (BGM_LEAD[i] > 0) playTone(BGM_LEAD[i] * ratio, 0.11, "square", 0.015);
+          if (BGM_ARP[i] > 0) playTone(BGM_ARP[i] * ratio, 0.08, "square", 0.008);
+          if (BGM_BASS[i] > 0) playTone(BGM_BASS[i] * ratio, 0.13, "triangle", 0.024);
+          bgmStep++;
+        }, 145);
+      }
+
+      function sfxShield() {
+        playTone(880, 0.055, "square", 0.038, 0, 1175);
+        playTone(1318, 0.11, "square", 0.036, 0.055);
+      }
+
+      /* 每關不同的俏皮「很壞嘟嘟嘟嘟」8-bit 答對動機 */
+      function sfxQuizCorrect(stageIdx = stage) {
+        const semitoneShift = [0, 2, 5, 7][stageIdx % 4];
+        const ratio = Math.pow(2, semitoneShift / 12);
+        const notes = [
+          { f: 440, d: 0.06, t: "square", v: 0.052, dl: 0.00, s: 466 },
+          { f: 466, d: 0.06, t: "square", v: 0.052, dl: 0.07, s: 494 },
+          { f: 523, d: 0.06, t: "square", v: 0.054, dl: 0.14, s: 554 },
+          { f: 659, d: 0.08, t: "square", v: 0.056, dl: 0.21, s: 784 },
+          { f: 1318, d: 0.22, t: "square", v: 0.048, dl: 0.30, s: 1760 }
+        ];
+        notes.forEach(n => playTone(n.f * ratio, n.d, n.t, n.v, n.dl, n.s ? n.s * ratio : null));
+      }
+
+      /* 每關不同的搞笑垂頭喪氣「夢的翅膀已經受了傷」8-bit 下墜動機 */
+      function sfxQuizWrong(stageIdx = stage) {
+        const semitoneShift = [0, -1, 2, -3][stageIdx % 4];
+        const ratio = Math.pow(2, semitoneShift / 12);
+        const notes = [
+          { f: 587, d: 0.12, t: "sawtooth", v: 0.048, dl: 0.00, s: 523 },
+          { f: 494, d: 0.14, t: "sawtooth", v: 0.048, dl: 0.13, s: 440 },
+          { f: 392, d: 0.18, t: "triangle", v: 0.055, dl: 0.28, s: 330 },
+          { f: 262, d: 0.24, t: "sawtooth", v: 0.046, dl: 0.46, s: 196 },
+          { f: 147, d: 0.42, t: "sawtooth", v: 0.044, dl: 0.70, s: 82 }
+        ];
+        notes.forEach(n => playTone(n.f * ratio, n.d, n.t, n.v, n.dl, n.s ? n.s * ratio : null));
+      }
+
+      function sfxSkillCast(id) {
+        if (id === "backup_heal") {
+          [523, 659, 784, 1046].forEach((f, idx) => playTone(f, 0.09, "triangle", 0.048, idx * 0.065));
+        } else if (id === "mfa_beam") {
+          playTone(1200, 0.14, "sawtooth", 0.04, 0, 360);
+        } else {
+          playTone(340, 0.12, "square", 0.042, 0, 820);
+        }
+      }
+
+      function sfxVictory() {
+        [587, 740, 880, 1175, 880, 1175, 1480].forEach((f, i) => playTone(f, 0.11, "square", 0.048, i * 0.095));
+      }
+
+      function sfxGameOver() {
+        [392, 349, 311, 262].forEach((f, i) => playTone(f, 0.18, "sawtooth", 0.045, i * 0.14));
+      }
+
+      /* ============================================
+         畫布星星與 16x16 雙馬尾拿盾小女孩點陣圖
+         ============================================ */
+      const canvasStars = Array.from({ length: 36 }, (_, i) => ({
+        x: Math.floor(Math.random() * W),
+        y: Math.floor(Math.random() * H),
+        size: Math.random() > 0.72 ? 2 : 1,
+        phase: Math.random() * Math.PI * 2,
+        speed: 2 + Math.random() * 2.5,
+        color: i % 5 === 0 ? "#fde047" : (i % 4 === 0 ? "#f472b6" : (i % 2 === 0 ? "#7dd3fc" : "#e2e8f0"))
+      }));
+
+      const GIRL_PALETTE = {
+        ".": null, "H": "#5c3018", "h": "#8c4e2a", "R": "#f472b6",
+        "S": "#ffe0c8", "E": "#1e293b", "W": "#ffffff", "P": "#fda4af",
+        "D": "#2563eb", "d": "#1d4ed8", "B": "#38bdf8", "b": "#e0f2fe", "O": "#0f172a"
+      };
+      const GIRL_SPRITE = [
+        "..hH..HHHH..Hh..", ".HRHhHHHHHHhHRH.", ".H.HHHHHHHHHH.H.", ".H.HSSSSSSSSh.H.",
+        ".H.HSEWSSWESH.H.", ".H.HSPSSPPSSH.H.", "...H.SSSSSS.H...", "....OWWWWWWO.bB.",
+        "...ODDDDDDDDOBBb", "...ODDWDDWDDDBBb", "...O.DDDDDD.OBB.", "....ODDDDDDO.BO.",
+        "....O.d..d.O....", "....O.O..O.O....", "...OO......OO...", "................"
+      ];
+
+      /* ============================================
+         技能池（所有特殊技能固定 5 秒冷卻）
+         ============================================ */
+      const SPECIAL_COOLDOWN = 5.0;
+      const SKILL_POOL = [
+        {
+          id: "mfa_beam", icoKey: "bolt", name: "雙重驗證光束", desc: "穿透光彈",
+          dmg: 14, speed: 330, color: "#38bdf8", count: 1, cd: SPECIAL_COOLDOWN,
+          q: "「雙重驗證 (2FA / MFA)」最重要的目的為何？",
+          opts: ["密碼可設 1234", "密碼外洩仍需第二道驗證", "自動公開分享密碼"], ans: 1
+        },
+        {
+          id: "strong_pass", icoKey: "key", name: "強密碼連射", desc: "3 發加密彈",
+          dmg: 7, speed: 305, color: "#fde047", count: 3, cd: SPECIAL_COOLDOWN,
+          q: "下列哪一個密碼設定方式最安全？",
+          opts: ["生日加名字", "全站共用同密碼", "夠長且混合大小寫/數字/符號"], ans: 2
+        },
+        {
+          id: "phish_guard", icoKey: "flame", name: "防釣魚護盾砲", desc: "雙發爆裂彈",
+          dmg: 10, speed: 270, color: "#fb923c", count: 2, cd: SPECIAL_COOLDOWN,
+          q: "收到陌生簡訊要求點連結輸入密碼，應該怎麼做？",
+          opts: ["不點連結，改由官方 App 查詢", "立刻填寫驗證碼", "轉傳給同學點"], ans: 0
+        },
+        {
+          id: "backup_heal", icoKey: "heal", name: "備援治癒脈衝", desc: "回 1 血＋光彈",
+          dmg: 9, speed: 295, color: "#4ade80", count: 1, cd: SPECIAL_COOLDOWN, heal: 1,
+          q: "預防勒索病毒，平時最好的習慣是什麼？",
+          opts: ["永不更新系統", "定期備份重要資料", "下載破解軟體"], ans: 1
+        },
+        {
+          id: "encrypt_nova", icoKey: "nova", name: "加密新星彈", desc: "4 發高速彈",
+          dmg: 6, speed: 335, color: "#c084fc", count: 4, cd: SPECIAL_COOLDOWN,
+          q: "使用免費公共 Wi-Fi 時，哪個行為較安全？",
+          opts: ["直接網銀轉帳", "關閉防火牆", "避免敏感資料並確認 HTTPS"], ans: 2
+        }
+      ];
+
+      /* ============================================
+         關卡與狀態
+         ============================================ */
+      const STAGE_CONFIG = [
+        { shields: 3, viruses: 5, name: "第 1 關" },
+        { shields: 4, viruses: 6, name: "第 2 關" },
+        { shields: 5, viruses: 7, name: "第 3 關" },
+        { shields: 0, viruses: 0, name: "第 4 關" }
+      ];
+      const MAX_HP = 4;
+      const BOSS_MAX_HP = 60;
+      const BOSS_PHASE2_HP = 30;
+
+      let mode = "start";
+      let stage = 0;
+      let hp = MAX_HP;
+      let collectedShields = 0;
+      let equippedSkills = [null, null, null];
+      let skillCooldowns = [0, 0, 0];
+      let lastTime = 0;
+      let gameTime = 0;
+      let shakeTimer = 0;
+      let hasTriggeredFirstVirusHitDialogue = false;
+      let reactionHideTimer = null;
+      let reactionCleanupTimer = null;
+      let bossHitCount = 0;
+      let scamDeck = [];
+      let scamHideTimer = null;
+      let scamCleanupTimer = null;
+
+      const ANTI_SCAM_SLOGANS = [
+        "提高警覺，仔細查證！",
+        "不點不明連結，先走官方管道！",
+        "不輕易匯款，冷靜求證 165！",
+        "雙重驗證保護帳號，安全加倍！",
+        "官方管道確認，不信私訊指令！",
+        "冷靜求證 165，掛斷再回撥！",
+        "個資不外洩，驗證碼絕不給人！",
+        "看到限時優惠先停看聽！"
+      ];
+
+      function refillScamDeck() {
+        scamDeck = ANTI_SCAM_SLOGANS.slice();
+        for (let i = scamDeck.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = scamDeck[i];
+          scamDeck[i] = scamDeck[j];
+          scamDeck[j] = tmp;
+        }
+      }
+
+      function nextUniqueScamSlogan() {
+        if (scamDeck.length === 0) refillScamDeck();
+        return scamDeck.pop();
+      }
+
+      const keys = { up: false, down: false, left: false, right: false };
+      const player = { x: W / 2, y: H - 40, r: 10, speed: 155, invuln: 0, walkAnim: 0, facingLeft: false };
+      let shields = [];
+      let viruses = [];
+      let shots = [];
+      let particles = [];
+      let popups = [];
+      let boss = null;
+      let pickChoices = [];
+      let selectedChoice = null;
+      let pickLocked = false;
+
+      function randPos(margin = 26, minTop = 44) {
+        return {
+          x: margin + Math.random() * (W - margin * 2),
+          y: minTop + Math.random() * (H - minTop - margin)
+        };
+      }
+
+      function setupStage(idx) {
+        stage = idx;
+        collectedShields = 0;
+        bossHitCount = 0;
+        clearScamBubble();
+        shields = []; viruses = []; shots = []; particles = []; popups = []; boss = null;
+        skillCooldowns = [0, 0, 0];
+        player.x = W / 2; player.y = H - 40; player.invuln = 1.0;
+
+        if (stage < 3) {
+          const cfg = STAGE_CONFIG[stage];
+          for (let i = 0; i < cfg.shields; i++) {
+            const p = randPos(28, 70);
+            shields.push({ x: p.x, y: p.y, r: 10, bob: i * 1.3 });
+          }
+          for (let i = 0; i < cfg.viruses; i++) {
+            const p = randPos(24, 95);
+            const a = Math.random() * Math.PI * 2;
+            const spd = 42 + stage * 11 + Math.random() * 18;
+            viruses.push({ x: p.x, y: p.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, r: 11, hp: 10 + stage * 4, flash: 0, phase: i * 1.1 });
+          }
+        } else {
+          boss = { x: W / 2, y: 78, r: 28, hp: BOSS_MAX_HP, maxHp: BOSS_MAX_HP, vx: 62, shootTimer: 1.1, summonTimer: 7.5, flash: 0, phase: 1 };
+          addPopup(W / 2, 118, "資安大魔王降臨!", "#fde047");
+        }
+        updateHud();
+        updateSkillBar();
+      }
+
+      function hideAllOverlays() {
+        [ovStart, ovPause, ovPick, ovEnd].forEach(o => o.classList.remove("show"));
+      }
+
+      function clearReactionBubble() {
+        if (reactionHideTimer) { clearTimeout(reactionHideTimer); reactionHideTimer = null; }
+        if (reactionCleanupTimer) { clearTimeout(reactionCleanupTimer); reactionCleanupTimer = null; }
+        reactionBubble.classList.remove("show", "leaving");
+        reactionBubble.style.display = "none";
+      }
+
+      function clearScamBubble() {
+        if (scamHideTimer) { clearTimeout(scamHideTimer); scamHideTimer = null; }
+        if (scamCleanupTimer) { clearTimeout(scamCleanupTimer); scamCleanupTimer = null; }
+        scamBubble.classList.remove("show", "leaving");
+        scamBubble.style.display = "none";
+      }
+
+      function showScamBubble() {
+        clearScamBubble();
+        scamText.textContent = nextUniqueScamSlogan();
+        scamBubble.style.display = "inline-flex";
+        requestAnimationFrame(() => scamBubble.classList.add("show"));
+        scamHideTimer = setTimeout(() => {
+          scamBubble.classList.add("leaving");
+          scamCleanupTimer = setTimeout(() => {
+            scamBubble.classList.remove("show", "leaving");
+            scamBubble.style.display = "none";
+          }, 220);
+        }, 2600);
+      }
+
+      function showFirstVirusHitReaction() {
+        clearReactionBubble();
+        reactionText.textContent = "他很壞嘟嘟嘟";
+        reactionBubble.style.display = "inline-flex";
+        requestAnimationFrame(() => reactionBubble.classList.add("show"));
+        reactionHideTimer = setTimeout(() => {
+          reactionBubble.classList.add("leaving");
+          reactionCleanupTimer = setTimeout(() => {
+            reactionBubble.classList.remove("show", "leaving");
+            reactionBubble.style.display = "none";
+          }, 240);
+        }, 2800);
+      }
+
+      function startGame() {
+        unlockAudio();
+        hp = MAX_HP;
+        equippedSkills = [null, null, null];
+        skillCooldowns = [0, 0, 0];
+        hasTriggeredFirstVirusHitDialogue = false;
+        bossHitCount = 0;
+        refillScamDeck();
+        clearReactionBubble();
+        clearScamBubble();
+        mode = "play";
+        hideAllOverlays();
+        setupStage(0);
+        updateTopActionLabels();
+        playTone(523, 0.09, "square", 0.045);
+      }
+
+      function updateHud() {
+        let hearts = "";
+        for (let i = 0; i < MAX_HP; i++) hearts += i < hp ? PX_SVG.heartFull : PX_SVG.heartEmpty;
+        hudHp.innerHTML = hearts;
+        hudStage.textContent = `${stage + 1}/4`;
+        hudShield.innerHTML = stage < 3
+          ? `${PX_SVG.shield} ${collectedShields}/${STAGE_CONFIG[stage].shields}`
+          : `${PX_SVG.sword} ${boss ? Math.max(0, Math.ceil(boss.hp)) : 0}`;
+      }
+
+      function updateSkillBar() {
+        const isBossStage = stage === 3;
+        skillsRow.classList.toggle("boss-stage", isBossStage);
+        btnBasicAtk.classList.toggle("show", isBossStage);
+        btnBasicAtk.disabled = !isBossStage;
+
+        skBtns.forEach((btn, i) => {
+          const sk = equippedSkills[i];
+          const nEl = btn.querySelector(".n");
+          const mEl = btn.querySelector(".m");
+          const cdFill = btn.querySelector(".cd-fill");
+          const cdText = btn.querySelector(".cd-text");
+          if (!isBossStage) {
+            btn.disabled = true;
+            cdFill.style.height = "0%";
+            cdText.textContent = "";
+            if (sk) {
+              btn.className = "skill-btn unlocked-staged";
+              nEl.innerHTML = `${PX_SVG[sk.icoKey]} ${sk.name.slice(0, 4)}`;
+              mEl.textContent = "已解鎖·第4關";
+            } else {
+              btn.className = "skill-btn locked";
+              nEl.innerHTML = `${PX_SVG.lock} 槽${i + 1}`;
+              mEl.textContent = `第${i + 1}關 [${i + 1}]`;
+            }
+            return;
+          }
+          btn.disabled = false;
+          if (!sk) {
+            btn.className = "skill-btn locked";
+            nEl.innerHTML = `${PX_SVG.lock} 槽${i + 1}`;
+            mEl.textContent = `未解鎖 [${i + 1}]`;
+            cdFill.style.height = "0%";
+            cdText.textContent = "";
+          } else {
+            const rem = skillCooldowns[i];
+            const cooling = rem > 0;
+            btn.className = "skill-btn" + (cooling ? " cooling" : "");
+            nEl.innerHTML = `${PX_SVG[sk.icoKey]} ${sk.name.slice(0, 4)}`;
+            mEl.textContent = cooling ? "冷卻" : `[${i + 1}] 5s`;
+            cdFill.style.height = cooling ? `${Math.min(100, (rem / SPECIAL_COOLDOWN) * 100)}%` : "0%";
+            cdText.textContent = cooling ? `${Math.ceil(rem)}s` : "";
+          }
+        });
+      }
+
+      function addFx(x, y, color, count = 8) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const s = 35 + Math.random() * 85;
+          particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.3 + Math.random() * 0.25, maxLife: 0.55, color, size: 2 + Math.floor(Math.random() * 2) });
+        }
+      }
+
+      function addPopup(x, y, text, color = "#fef08a") {
+        popups.push({ x, y, text, color, life: 0.85 });
+      }
+
+      function getAimAngle() {
+        if (boss) return Math.atan2(boss.y - player.y, boss.x - player.x);
+        if (viruses.length > 0) {
+          let best = viruses[0], bestD = Infinity;
+          for (const v of viruses) {
+            const d = Math.hypot(v.x - player.x, v.y - player.y);
+            if (d < bestD) { bestD = d; best = v; }
+          }
+          return Math.atan2(best.y - player.y, best.x - player.x);
+        }
+        return -Math.PI / 2;
+      }
+
+      function castBasicAttack() {
+        if (mode !== "play" || stage !== 3) return;
+        const aim = getAimAngle();
+        shots.push({ x: player.x, y: player.y, vx: Math.cos(aim) * 380, vy: Math.sin(aim) * 380, r: 6, dmg: 1.5, color: "#fef08a", friendly: true });
+        addFx(player.x + Math.cos(aim) * 14, player.y + Math.sin(aim) * 14, "#fef08a", 4);
+        playTone(760, 0.05, "square", 0.03);
+      }
+
+      function castSkill(slot) {
+        if (mode !== "play" || stage !== 3) return;
+        const sk = equippedSkills[slot];
+        if (!sk || skillCooldowns[slot] > 0) return;
+        skillCooldowns[slot] = SPECIAL_COOLDOWN;
+        if (sk.heal && hp < MAX_HP) {
+          hp = Math.min(MAX_HP, hp + sk.heal);
+          addPopup(player.x, player.y - 16, `+${sk.heal} 生命`, "#4ade80");
+          updateHud();
+        }
+        const baseAim = getAimAngle();
+        const n = sk.count || 1;
+        for (let i = 0; i < n; i++) {
+          const ang = baseAim + (i - (n - 1) / 2) * (n > 1 ? 0.22 : 0);
+          shots.push({ x: player.x, y: player.y, vx: Math.cos(ang) * sk.speed, vy: Math.sin(ang) * sk.speed, r: 6, dmg: sk.dmg, color: sk.color, friendly: true });
+        }
+        addFx(player.x, player.y, sk.color, 9);
+        sfxSkillCast(sk.id);
+        updateSkillBar();
+      }
+
+      function openSkillPick() {
+        mode = "pick";
+        pickLocked = false;
+        selectedChoice = null;
+        quizPanel.classList.remove("show");
+        quizQ.textContent = ""; quizOpts.innerHTML = ""; quizFb.innerHTML = ""; cardGrid.innerHTML = "";
+        pickTitle.innerHTML = `${PX_SVG.trophy} 通過${STAGE_CONFIG[stage].name}！選 1 項技能`;
+        pickSub.textContent = "點選技能卡片後回答資安題解鎖（冷卻 5 秒）";
+
+        const owned = new Set(equippedSkills.filter(Boolean).map(s => s.id));
+        pickChoices = SKILL_POOL.filter(s => !owned.has(s.id)).sort(() => Math.random() - 0.5).slice(0, 3);
+        pickChoices.forEach((sk, idx) => {
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "skill-card";
+          card.innerHTML = `<div>${PX_SVG[sk.icoKey]}</div><div class="sc-name">${sk.name}</div><div class="sc-desc">${sk.desc}</div>`;
+          card.addEventListener("click", () => {
+            if (pickLocked) return;
+            selectedChoice = pickChoices[idx];
+            Array.from(cardGrid.children).forEach(el => el.classList.remove("selected"));
+            card.classList.add("selected");
+            quizQ.textContent = `[資安題] ${selectedChoice.q}`;
+            quizOpts.innerHTML = ""; quizFb.innerHTML = "";
+            selectedChoice.opts.forEach((t, oIdx) => {
+              const ob = document.createElement("button");
+              ob.type = "button"; ob.className = "quiz-opt";
+              ob.textContent = `${String.fromCharCode(65 + oIdx)}. ${t}`;
+              ob.addEventListener("click", () => {
+                if (!selectedChoice || pickLocked) return;
+                if (oIdx === selectedChoice.ans) {
+                  pickLocked = true;
+                  quizFb.style.color = "#4ade80";
+                  quizFb.innerHTML = `${PX_SVG.check} 答對了！解鎖技能並進入下一關...`;
+                  equippedSkills[stage] = selectedChoice;
+                  sfxQuizCorrect(stage);
+                  setTimeout(() => { ovPick.classList.remove("show"); mode = "play"; setupStage(stage + 1); }, 950);
+                } else {
+                  quizFb.style.color = "#fb7185";
+                  quizFb.innerHTML = `${PX_SVG.cross} 答錯囉！再想一下！`;
+                  sfxQuizWrong(stage);
+                }
+              });
+              quizOpts.appendChild(ob);
+            });
+            quizPanel.classList.add("show");
+          });
+          cardGrid.appendChild(card);
+        });
+        ovPick.classList.add("show");
+      }
+
+      function damagePlayer() {
+        if (player.invuln > 0 || mode !== "play") return;
+        hp--; player.invuln = 1.25; shakeTimer = 0.2;
+        addFx(player.x, player.y, "#fb7185", 12);
+        addPopup(player.x, player.y - 16, "-1 生命", "#fb7185");
+        if (!hasTriggeredFirstVirusHitDialogue) {
+          hasTriggeredFirstVirusHitDialogue = true;
+          showFirstVirusHitReaction();
+        }
+        playTone(180, 0.16, "sawtooth", 0.06);
+        updateHud();
+        if (hp <= 0) {
+          mode = "end";
+          endTitle.innerHTML = `${PX_SVG.cross} 帳號被攻破了`;
+          endDesc.textContent = "再試一次，收集藍色盾牌並擊敗資安大魔王！";
+          ovEnd.classList.add("show");
+          sfxGameOver();
+        }
+      }
+
+      function update(dt) {
+        gameTime += dt;
+        if (shakeTimer > 0) shakeTimer -= dt;
+        if (mode !== "play") return;
+
+        let cdChanged = false;
+        for (let i = 0; i < 3; i++) {
+          if (skillCooldowns[i] > 0) { skillCooldowns[i] = Math.max(0, skillCooldowns[i] - dt); cdChanged = true; }
+        }
+        if (cdChanged) updateSkillBar();
+
+        let dx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+        let dy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+        if (dx || dy) {
+          const len = Math.hypot(dx, dy);
+          player.x += (dx / len) * player.speed * dt;
+          player.y += (dy / len) * player.speed * dt;
+          player.walkAnim += dt * 11;
+          if (dx < 0) player.facingLeft = true;
+          if (dx > 0) player.facingLeft = false;
+        }
+        player.x = Math.max(16, Math.min(W - 16, player.x));
+        player.y = Math.max(36, Math.min(H - 16, player.y));
+        if (player.invuln > 0) player.invuln -= dt;
+
+        for (let i = shields.length - 1; i >= 0; i--) {
+          const s = shields[i];
+          if (Math.hypot(player.x - s.x, player.y - s.y) < player.r + s.r + 3) {
+            shields.splice(i, 1); collectedShields++;
+            addFx(s.x, s.y, "#38bdf8", 10);
+            addPopup(s.x, s.y - 10, "SHIELD +1", "#7dd3fc");
+            sfxShield(); updateHud();
+            if (shields.length === 0 && stage < 3) { openSkillPick(); return; }
+          }
+        }
+
+        for (const v of viruses) {
+          v.x += v.vx * dt; v.y += v.vy * dt;
+          if (v.x < 16 || v.x > W - 16) v.vx *= -1;
+          if (v.y < 36 || v.y > H - 16) v.vy *= -1;
+          if (v.flash > 0) v.flash -= dt;
+          if (Math.hypot(player.x - v.x, player.y - v.y) < player.r + v.r - 2) damagePlayer();
+        }
+
+        if (boss) {
+          const prevPhase = boss.phase;
+          boss.phase = boss.hp <= BOSS_PHASE2_HP ? 2 : 1;
+          if (boss.phase === 2 && prevPhase === 1) {
+            addPopup(boss.x, boss.y - 34, "第二階段暴走!", "#f43f5e");
+            addFx(boss.x, boss.y, "#f43f5e", 16);
+          }
+          boss.x += boss.vx * (boss.phase === 2 ? 1.35 : 1) * dt;
+          if (boss.x < 48 || boss.x > W - 48) boss.vx *= -1;
+          if (boss.flash > 0) boss.flash -= dt;
+
+          boss.shootTimer -= dt;
+          if (boss.shootTimer <= 0) {
+            boss.shootTimer = boss.phase === 2 ? 1.1 : 1.6;
+            const aim = Math.atan2(player.y - boss.y, player.x - boss.x);
+            const cnt = boss.phase === 2 ? 5 : 3;
+            for (let i = 0; i < cnt; i++) {
+              const a = aim + (i - (cnt - 1) / 2) * 0.28;
+              const spd = boss.phase === 2 ? 140 : 112;
+              shots.push({ x: boss.x, y: boss.y + 18, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, r: 5, color: boss.phase === 2 ? "#f43f5e" : "#a855f7", friendly: false });
+            }
+          }
+          boss.summonTimer -= dt;
+          if (boss.summonTimer <= 0 && viruses.length < 2) {
+            boss.summonTimer = boss.phase === 2 ? 6.5 : 8.5;
+            viruses.push({ x: boss.x + (Math.random() > 0.5 ? 40 : -40), y: boss.y + 20, vx: (Math.random() > 0.5 ? 1 : -1) * 55, vy: 45, r: 10, hp: 10, flash: 0, phase: Math.random() * 6 });
+          }
+          if (Math.hypot(player.x - boss.x, player.y - boss.y) < player.r + boss.r - 4) damagePlayer();
+        }
+
+        for (let i = shots.length - 1; i >= 0; i--) {
+          const s = shots[i];
+          s.x += s.vx * dt; s.y += s.vy * dt;
+          if (s.x < -20 || s.x > W + 20 || s.y < -20 || s.y > H + 20) { shots.splice(i, 1); continue; }
+          if (s.friendly) {
+            let hit = false;
+            if (boss && Math.hypot(s.x - boss.x, s.y - boss.y) < boss.r + s.r) {
+              boss.hp -= s.dmg; boss.flash = 0.08;
+              bossHitCount++;
+              addFx(s.x, s.y, s.color, 5);
+              addPopup(boss.x + (Math.random() - 0.5) * 28, boss.y - 22, `-${s.dmg}`, "#fde047");
+              if (bossHitCount % 8 === 0 && boss.hp > 0) showScamBubble();
+              hit = true; updateHud();
+              if (boss.hp <= 0) {
+                clearScamBubble();
+                addFx(boss.x, boss.y, "#fbbf24", 28); boss = null; mode = "end";
+                endTitle.innerHTML = `${PX_SVG.trophy} 恭喜通關！`;
+                endDesc.textContent = "你成功擊敗了資安大魔王，守護好所有帳號！";
+                ovEnd.classList.add("show"); sfxVictory(); return;
+              }
+            }
+            if (!hit) {
+              for (let j = viruses.length - 1; j >= 0; j--) {
+                const v = viruses[j];
+                if (Math.hypot(s.x - v.x, s.y - v.y) < v.r + s.r + 2) {
+                  v.hp -= s.dmg; v.flash = 0.08; addFx(s.x, s.y, s.color, 4); hit = true;
+                  if (v.hp <= 0) { addFx(v.x, v.y, "#4ade80", 8); viruses.splice(j, 1); }
+                  break;
+                }
+              }
+            }
+            if (hit) shots.splice(i, 1);
+          } else if (Math.hypot(s.x - player.x, s.y - player.y) < player.r + s.r - 1) {
+            shots.splice(i, 1); damagePlayer();
+          }
+        }
+
+        particles.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; });
+        particles = particles.filter(p => p.life > 0);
+        popups.forEach(p => { p.y -= 26 * dt; p.life -= dt; });
+        popups = popups.filter(p => p.life > 0);
+      }
+
+      /* ============================================
+         Canvas 像素盾牌與無表情像素病毒繪製
+         ============================================ */
+      function drawPixelShield(x, y) {
+        const px = Math.round(x), py = Math.round(y);
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(px - 7, py - 9, 14, 2);
+        ctx.fillRect(px - 8, py - 7, 16, 6);
+        ctx.fillRect(px - 6, py - 1, 12, 5);
+        ctx.fillRect(px - 4, py + 4, 8, 3);
+        ctx.fillRect(px - 2, py + 7, 4, 2);
+        ctx.fillStyle = "#2563eb"; ctx.fillRect(px - 6, py - 7, 12, 6);
+        ctx.fillStyle = "#1d4ed8"; ctx.fillRect(px - 4, py - 1, 8, 5);
+        ctx.fillStyle = "#1e3a8a"; ctx.fillRect(px - 2, py + 4, 4, 3);
+        ctx.fillStyle = "#38bdf8"; ctx.fillRect(px - 6, py - 7, 6, 5);
+        ctx.fillStyle = "#e0f2fe"; ctx.fillRect(px - 6, py - 6, 3, 4);
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(px - 5, py - 6, 2, 2);
+        ctx.fillStyle = "#fde047"; ctx.fillRect(px - 1, py - 4, 2, 6); ctx.fillRect(px - 3, py - 2, 6, 2);
+      }
+
+      function drawPixelVirus(v) {
+        const px = Math.round(v.x);
+        const py = Math.round(v.y + Math.sin(gameTime * 5 + (v.phase || 0)) * 1.5);
+        const flash = v.flash > 0;
+        ctx.fillStyle = flash ? "#ffffff" : "#a3e635";
+        ctx.fillRect(px - 1, py - 11, 2, 3); ctx.fillRect(px - 10, py - 9, 3, 2); ctx.fillRect(px + 7, py - 9, 3, 2);
+        ctx.fillRect(px - 10, py + 7, 3, 2); ctx.fillRect(px + 7, py + 7, 3, 2); ctx.fillRect(px - 1, py + 8, 2, 3);
+        ctx.fillStyle = flash ? "#ffffff" : "#4ade80";
+        ctx.fillRect(px - 11, py - 1, 2, 2); ctx.fillRect(px + 9, py - 1, 2, 2);
+        ctx.fillStyle = flash ? "#ffffff" : "#16a34a"; ctx.fillRect(px - 7, py - 7, 14, 14);
+        ctx.fillStyle = flash ? "#ffffff" : "#22c55e"; ctx.fillRect(px - 8, py - 6, 16, 12);
+        ctx.fillStyle = flash ? "#ffffff" : "#86efac"; ctx.fillRect(px - 6, py - 6, 7, 4);
+        ctx.fillStyle = flash ? "#ffffff" : "#14532d"; ctx.fillRect(px - 6, py + 3, 12, 3);
+        if (!flash) {
+          ctx.fillStyle = "#a855f7"; ctx.fillRect(px - 1, py + 2, 3, 3);
+          ctx.fillStyle = "#c084fc"; ctx.fillRect(px + 3, py + 1, 2, 2);
+          ctx.fillStyle = "#15803d"; ctx.fillRect(px - 5, py - 2, 2, 2);
+        }
+      }
+
+      function render() {
+        ctx.save();
+        ctx.setTransform(viewScaleX, 0, 0, viewScaleY, 0, 0);
+        ctx.imageSmoothingEnabled = false;
+        if (shakeTimer > 0) ctx.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
+        ctx.fillStyle = "#061129";
+        ctx.fillRect(0, 0, W, H);
+
+        for (const st of canvasStars) {
+          ctx.globalAlpha = 0.25 + 0.75 * Math.abs(Math.sin(gameTime * st.speed + st.phase));
+          ctx.fillStyle = st.color;
+          ctx.fillRect(st.x, st.y, st.size, st.size);
+        }
+        ctx.globalAlpha = 1;
+
+        for (const s of shields) drawPixelShield(s.x, s.y + Math.sin(gameTime * 4 + s.bob) * 2.5);
+        for (const v of viruses) drawPixelVirus(v);
+
+        if (boss) {
+          const bob = Math.sin(gameTime * 3.2) * 3;
+          const col = boss.flash > 0 ? "#fff" : (boss.phase === 2 ? "#e11d48" : "#7e22ce");
+          const wingFlap = Math.round(Math.sin(gameTime * 9) * 5);
+          ctx.fillStyle = "#3b0764";
+          ctx.fillRect(boss.x - 50, boss.y - 14 + bob + wingFlap, 28, 10);
+          ctx.fillRect(boss.x - 42, boss.y - 4 + bob + wingFlap, 20, 10);
+          ctx.fillRect(boss.x + 22, boss.y - 14 + bob + wingFlap, 28, 10);
+          ctx.fillRect(boss.x + 22, boss.y - 4 + bob + wingFlap, 20, 10);
+          ctx.fillStyle = col; ctx.fillRect(boss.x - 24, boss.y - 18 + bob, 48, 36);
+          ctx.fillStyle = "#fde047";
+          ctx.fillRect(boss.x - 22, boss.y - 32 + bob, 10, 14);
+          ctx.fillRect(boss.x + 12, boss.y - 32 + bob, 10, 14);
+          ctx.fillStyle = "#ef4444";
+          ctx.fillRect(boss.x - 12, boss.y - 6 + bob, 8, 6); ctx.fillRect(boss.x + 4, boss.y - 6 + bob, 8, 6);
+          const bw = 240, bx = (W - bw) / 2;
+          ctx.fillStyle = "#020617"; ctx.fillRect(bx - 2, 10, bw + 4, 14);
+          ctx.fillStyle = boss.phase === 2 ? "#f43f5e" : "#a855f7";
+          ctx.fillRect(bx, 12, Math.round(bw * Math.max(0, boss.hp / boss.maxHp)), 10);
+          ctx.fillStyle = "#fff"; ctx.font = "bold 10px DotGothic16, monospace"; ctx.textAlign = "center";
+          ctx.fillText(`資安大魔王 P${boss.phase} ${Math.max(0, Math.ceil(boss.hp))}/${boss.maxHp}`, W / 2, 21);
+        }
+
+        for (const s of shots) {
+          ctx.fillStyle = s.color;
+          ctx.fillRect(Math.round(s.x - s.r), Math.round(s.y - s.r), s.r * 2, s.r * 2);
+        }
+
+        if (!(player.invuln > 0 && Math.floor(gameTime * 18) % 2 === 0)) {
+          const bounce = Math.abs(Math.sin(player.walkAnim)) * 2.5;
+          ctx.save();
+          ctx.translate(Math.round(player.x), Math.round(player.y - bounce));
+          if (player.facingLeft) ctx.scale(-1, 1);
+          const px = 1.65;
+          for (let r = 0; r < 16; r++) {
+            for (let c = 0; c < 16; c++) {
+              const col = GIRL_PALETTE[GIRL_SPRITE[r][c]];
+              if (!col) continue;
+              ctx.fillStyle = col;
+              ctx.fillRect(Math.round(-8 * px + c * px), Math.round(-8 * px + r * px), Math.ceil(px), Math.ceil(px));
+            }
+          }
+          ctx.restore();
+        }
+
+        for (const p of particles) {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x, p.y, p.size, p.size);
+        }
+        ctx.globalAlpha = 1;
+
+        for (const p of popups) {
+          ctx.fillStyle = p.color;
+          ctx.font = "bold 11px DotGothic16, monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(p.text, p.x, p.y);
+        }
+        ctx.restore();
+      }
+
+      function loop(ts) {
+        if (!lastTime) lastTime = ts;
+        const dt = Math.min(0.05, (ts - lastTime) / 1000);
+        lastTime = ts;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      /* ============================================
+         控制綁定（僅方向鍵 / WASD + 第4關技能與普攻）
+         ============================================ */
+      window.addEventListener("keydown", e => {
+        const k = e.key.toLowerCase();
+        if (k === "arrowup" || k === "w") { keys.up = true; e.preventDefault(); }
+        if (k === "arrowdown" || k === "s") { keys.down = true; e.preventDefault(); }
+        if (k === "arrowleft" || k === "a") { keys.left = true; e.preventDefault(); }
+        if (k === "arrowright" || k === "d") { keys.right = true; e.preventDefault(); }
+        if (mode === "play" && stage === 3) {
+          if (k === "1") castSkill(0);
+          if (k === "2") castSkill(1);
+          if (k === "3") castSkill(2);
+          if (e.code === "Space" || k === "enter") { e.preventDefault(); castBasicAttack(); }
+        }
+      });
+      window.addEventListener("keyup", e => {
+        const k = e.key.toLowerCase();
+        if (k === "arrowup" || k === "w") keys.up = false;
+        if (k === "arrowdown" || k === "s") keys.down = false;
+        if (k === "arrowleft" || k === "a") keys.left = false;
+        if (k === "arrowright" || k === "d") keys.right = false;
+      });
+
+      skBtns.forEach((b, i) => b.addEventListener("click", () => {
+        if (mode !== "play" || stage !== 3) return;
+        unlockAudio();
+        castSkill(i);
+      }));
+      btnBasicAtk.addEventListener("pointerdown", e => {
+        if (mode !== "play" || stage !== 3) return;
+        e.preventDefault();
+        unlockAudio();
+        castBasicAttack();
+      });
+
+      document.querySelectorAll(".dpad-btn").forEach(btn => {
+        const dir = btn.dataset.dir;
+        const setDir = v => { keys[dir] = v; btn.classList.toggle("active", v); };
+        btn.addEventListener("pointerdown", e => { e.preventDefault(); unlockAudio(); try { btn.setPointerCapture(e.pointerId); } catch (err) {} setDir(true); });
+        btn.addEventListener("pointerup", e => { e.preventDefault(); setDir(false); });
+        btn.addEventListener("pointercancel", () => setDir(false));
+      });
+
+      btnStart.addEventListener("click", startGame);
+      btnPlayAgain.addEventListener("click", startGame);
+      btnRestart.addEventListener("click", () => { startGame(); });
+      btnPause.addEventListener("click", () => {
+        if (mode === "play") { mode = "pause"; ovPause.classList.add("show"); updateTopActionLabels(); }
+        else if (mode === "pause") { mode = "play"; ovPause.classList.remove("show"); updateTopActionLabels(); }
+      });
+      btnResume.addEventListener("click", () => { if (mode === "pause") { mode = "play"; ovPause.classList.remove("show"); updateTopActionLabels(); } });
+      btnSound.addEventListener("click", () => { soundOn = !soundOn; if (soundOn) unlockAudio(); updateAudioButtons(); });
+      btnMusic.addEventListener("click", () => { musicOn = !musicOn; if (musicOn) unlockAudio(); updateAudioButtons(); });
+
+      window.onload = function () {
+        syncCanvasSize();
+        if (typeof ResizeObserver !== "undefined" && stageWrap) {
+          const ro = new ResizeObserver(() => syncCanvasSize());
+          ro.observe(stageWrap);
+        }
+        window.addEventListener("resize", syncCanvasSize);
+        updateAudioButtons();
+        updateTopActionLabels();
+        updateHud();
+        updateSkillBar();
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
